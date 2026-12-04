@@ -6,7 +6,7 @@ import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {build} from 'esbuild';
 test('Data tools renders its forecast and satellite panels without requiring account hooks',async()=>{
- const bundle=await build({entryPoints:[fileURLToPath(new URL('../src/RegionalData.jsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react']});
+ const bundle=await build({entryPoints:[fileURLToPath(new URL('../src/RegionalData.jsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react'],loader:{'.css':'empty'}});
  const fixture=new Module('regional-render');fixture.paths=Module._nodeModulePaths(process.cwd());fixture._compile(bundle.outputFiles[0].text,'regional-render.cjs');
  const html=renderToStaticMarkup(React.createElement(fixture.exports.RegionalData,{expanded:true}));
  assert.match(html,/Conditions &amp; imagery/);assert.match(html,/Start with a location/);assert.doesNotMatch(html,/Connect sources|Kano/);
