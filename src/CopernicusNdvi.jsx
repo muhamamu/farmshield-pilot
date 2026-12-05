@@ -9,6 +9,10 @@ const dateDaysAgo=(days)=>{const stamp=new Date(today()+'T00:00:00Z');stamp.setU
 const label=value=>new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'});
 
 export function CopernicusNdvi({farm}){
+ return <CopernicusNdviForm key={farm?.id} farm={farm}/>;
+}
+
+function CopernicusNdviForm({farm}){
  const [from,setFrom]=useState(()=>dateDaysAgo(180)),[to,setTo]=useState(today()),[consented,setConsented]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState(null);
  if(!enabled||farm?.boundary?.length<3)return null;
  async function analyze(event){
@@ -16,6 +20,7 @@ export function CopernicusNdvi({farm}){
   try{
    if(!supabase)throw Error('Satellite access is not available.');
    if(!consented)throw Error('Agree before sending this farm outline to Copernicus.');
+   setConsented(false);
    const {data,error}=await supabase.functions.invoke('farm-ndvi',{body:{farm_id:farm.id,from,to,external_processing_consent:true}});
    if(error)throw Error('Satellite statistics could not be loaded. Try again later.');
    if(data?.error)throw Error(data.error);
@@ -33,8 +38,8 @@ export function CopernicusNdvi({farm}){
   <header><ChartLine size={19}/><div><h4>Field vegetation trend</h4><p>Sentinel-2 NDVI statistics for this saved farm outline</p></div></header>
   <p className="copernicus-ndvi-note">This is a vegetation index, not a crop-health diagnosis, yield estimate or land-rights check. Cloudy, hazy or bare pixels are excluded where the satellite classification allows.</p>
   <form onSubmit={analyze}>
-   <div className="copernicus-ndvi-dates"><label>From<input type="date" required value={from} max={to} onChange={event=>setFrom(event.target.value)}/></label><label>To<input type="date" required value={to} min={from} max={today()} onChange={event=>setTo(event.target.value)}/></label></div>
-   <label className="copernicus-ndvi-consent"><input type="checkbox" required checked={consented} onChange={event=>setConsented(event.target.checked)}/><span>Send this farm’s saved outline and date range to Copernicus Data Space to calculate satellite statistics.</span></label>
+   <div className="copernicus-ndvi-dates"><label>From<input type="date" required value={from} max={to} disabled={busy} onChange={event=>{setFrom(event.target.value);setConsented(false);}}/></label><label>To<input type="date" required value={to} min={from} max={today()} disabled={busy} onChange={event=>{setTo(event.target.value);setConsented(false);}}/></label></div>
+   <label className="copernicus-ndvi-consent"><input type="checkbox" required checked={consented} disabled={busy} onChange={event=>setConsented(event.target.checked)}/><span>Send this farm’s saved outline and date range to Copernicus Data Space for this request.</span></label>
    <button className="secondary wide" disabled={busy||!consented}>{busy?'Checking satellite records…':result?<><ArrowClockwise size={16}/> Refresh vegetation trend</>:'Calculate vegetation trend'}</button>
   </form>
   {busy&&<p role="status">Looking for clear Sentinel-2 observations. This may take a little while.</p>}
