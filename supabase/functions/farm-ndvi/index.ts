@@ -8,10 +8,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const cache = new Map<string, { at: number; rows: unknown }>();
-const requestTimes = new Map<string, number>();
 const CACHE_TTL = 6 * 60 * 60 * 1000;
-const MIN_REQUEST_GAP = 60 * 1000;
-const MAX_RATE_LIMIT_ENTRIES = 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: unknown, status = 200) {
@@ -19,17 +16,6 @@ function json(body: unknown, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
-}
-
-function trimRequestTimes(now: number) {
-  for (const [userId, at] of requestTimes) {
-    if (now - at >= MIN_REQUEST_GAP) requestTimes.delete(userId);
-  }
-  while (requestTimes.size >= MAX_RATE_LIMIT_ENTRIES) {
-    const oldestUserId = requestTimes.keys().next().value;
-    if (!oldestUserId) break;
-    requestTimes.delete(oldestUserId);
-  }
 }
 
 async function copernicusToken(clientId: string, clientSecret: string) {
@@ -92,11 +78,15 @@ Deno.serve(async (req: Request) => {
     const cached = cache.get(cacheKey);
     if (cached && Date.now() - cached.at < CACHE_TTL) return json(cached.rows);
 
-    const now = Date.now();
-    trimRequestTimes(now);
-    const lastRequest = requestTimes.get(user.id) || 0;
-    if (Date.now() - lastRequest < MIN_REQUEST_GAP) return json({ error: "Please wait a minute before requesting another satellite analysis." }, 429);
-    requestTimes.set(user.id, now);
+    // The privileged client is used only for the request reservation, after ownership validation.
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!serviceKey) return json({ error: "Satellite request limits unavailable" }, 503);
+    const limiter = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: reserved, error: limitError } = await limiter.rpc("farmshield_reserve_ndvi_request", { p_user_id: user.id });
+    if (limitError || typeof reserved !== "boolean") return json({ error: "Satellite request limits unavailable" }, 503);
+    if (!reserved) return json({ error: "Please wait a minute before requesting another satellite analysis." }, 429);
 
     const token = await copernicusToken(copernicusId, copernicusSecret);
     const response = await fetch("https://sh.dataspace.copernicus.eu/statistics/v1", {
