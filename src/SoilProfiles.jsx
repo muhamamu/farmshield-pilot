@@ -1,0 +1,18 @@
+import React,{useState} from 'react';
+import {Rows,Trash} from '@phosphor-icons/react';
+import {removeSoilProfile,saveSoilProfile} from './soil-profiles.mjs';
+import './soil-profiles.css';
+
+const todayWAT=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+export function SoilProfiles({farm,onSave}){
+ const records=Array.isArray(farm.soilProfiles)?farm.soilProfiles:[],plots=Array.isArray(farm.plots)?farm.plots:[];
+ const [date,setDate]=useState(todayWAT),[texture,setTexture]=useState('Unknown'),[drainage,setDrainage]=useState('Unknown'),[ph,setPh]=useState(''),[source,setSource]=useState('Field observation'),[plotId,setPlotId]=useState(''),[notes,setNotes]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ async function submit(event){event.preventDefault();setError('');let next;try{next=saveSoilProfile(records,{id:crypto.randomUUID(),date,texture,drainage,ph,source,plotId:plotId||null,notes},{today:todayWAT()});}catch(e){setError(e.message);return;}setBusy(true);try{if(await onSave({soilProfiles:next})){setPh('');setNotes('');}else setError('The soil profile was not saved. Please retry.');}finally{setBusy(false);}}
+ async function remove(id){setError('');setBusy(true);try{if(!await onSave({soilProfiles:removeSoilProfile(records,id)}))setError('The soil profile was not removed. Please retry.');}finally{setBusy(false);}}
+ return <details className="soil-profiles"><summary><Rows size={18}/> Soil profiles <span>{records.length} saved</span></summary>
+  <p>Keep dated field observations or test results. A profile is a record, not a soil recommendation.</p>
+  {records.length>0&&<ul>{records.map(item=>{const plot=plots.find(p=>p.id===item.plotId);return <li key={item.id}><div><strong>{item.texture} soil · {item.drainage.toLowerCase()} drainage</strong><time>{item.date} · {item.source}</time><small>{plot?plot.name:'Whole farm'}{item.ph!==null?' · pH '+item.ph:''}{item.notes?' · '+item.notes:''}</small></div><button type="button" disabled={busy} aria-label="Remove soil profile" onClick={()=>remove(item.id)}><Trash size={16}/></button></li>;})}</ul>}
+  <form onSubmit={submit}><label>Date recorded<input type="date" max={todayWAT()} required value={date} onChange={event=>setDate(event.target.value)}/></label><label>Area<select value={plotId} onChange={event=>setPlotId(event.target.value)}><option value="">Whole farm</option>{plots.map(plot=><option value={plot.id} key={plot.id}>{plot.name}</option>)}</select></label><label>Texture<select value={texture} onChange={event=>setTexture(event.target.value)}>{['Unknown','Sandy','Loamy','Clayey','Silty'].map(value=><option key={value}>{value}</option>)}</select></label><label>Drainage<select value={drainage} onChange={event=>setDrainage(event.target.value)}>{['Unknown','Good','Moderate','Poor'].map(value=><option key={value}>{value}</option>)}</select></label><label>pH · optional<input type="number" min="0" max="14" step="0.1" value={ph} onChange={event=>setPh(event.target.value)} placeholder="From a soil test"/></label><label>Source<select value={source} onChange={event=>setSource(event.target.value)}>{['Field observation','Soil laboratory','Extension adviser'].map(value=><option key={value}>{value}</option>)}</select></label><label className="soil-profile-notes">Notes<input maxLength={1000} value={notes} onChange={event=>setNotes(event.target.value)} placeholder="Test reference or field details"/></label><button className="secondary" type="submit" disabled={busy}>{busy?'Saving…':'Save soil profile'}</button></form>
+  {error&&<p role="alert" className="soil-profile-error">{error}</p>}
+ </details>;
+}

@@ -10,7 +10,7 @@ export function approvedMapFarms(rows){
 export async function loadApprovedMapFarms(client){
  const rows=[];
  for(let offset=0;;offset+=500){
-  const {data,error}=await client.from('farmshield_registrations').select('id,owner_id,local_farm_id,farm_name,crop,area_ha,location,latitude,longitude,boundary,created_at,farmshield_reviews(status),farmshield_farm_state(deleted_at)').order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+  const {data,error}=await client.from('farmshield_registrations').select('id,owner_id,local_farm_id,farm_name,crop,area_ha,location,latitude,longitude,boundary,created_at,farmshield_reviews(status),farmshield_farm_state(deleted_at)').order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+499);
   if(error)throw error;rows.push(...data);if(data.length<500)return approvedMapFarms(rows);
  }
 }

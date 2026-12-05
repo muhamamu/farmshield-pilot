@@ -25,4 +25,3 @@ node /app/server.mjs &
 server_pid=$!
 trap 'kill "$server_pid" "$clamd_pid" "$refresh_pid" 2>/dev/null || true' EXIT TERM INT
 wait "$server_pid"
-

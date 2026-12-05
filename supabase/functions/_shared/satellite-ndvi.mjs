@@ -85,4 +85,3 @@ export function copernicusImageRequest({boundary,from,to,mode}){
  const color=mode==='ndvi'?'const n=(s.B08-s.B04)/(s.B08+s.B04); return n<0.2?[0.75,0.48,0.22,1]:n<0.5?[0.9,0.82,0.23,1]:[0.12,0.65,0.3,1];':'return [s.B04*2.5,s.B03*2.5,s.B02*2.5,1];';
  return {input:{...request.input,data:request.input.data.map(d=>({...d,dataFilter:{...d.dataFilter,timeRange:request.aggregation.timeRange}}))},output:{...dimensions(geometry,512),responses:[{identifier:'default',format:{type:'image/png'}}]},evalscript:`//VERSION=3\nfunction setup(){return {input:[{bands:['B02','B03','B04','B08','SCL','dataMask']}],output:{bands:4}};}\nfunction evaluatePixel(s){if(!s.dataMask||[0,1,2,3,7,8,9,10,11].includes(s.SCL)||s.B08+s.B04===0)return [0,0,0,0]; ${color}}`};
 }
-

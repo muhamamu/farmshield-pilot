@@ -16,3 +16,13 @@ test('valid farm outlines survive a backup round trip',()=>{
  const payload={version:1,farms:[{...farm('a'),boundary:[[12,8],[12.01,8],[12,8.01]],notes:'Dry soil'}],removedFarms:[]};
  assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(payload))),payload);
 });
+test('valid field-health checks survive a backup round trip and malformed checks are rejected',()=>{
+ const payload={version:1,farms:[{...farm('a'),cropHealthChecks:[{id:'00000000-0000-4000-8000-000000000001',date:'2026-06-10',symptom:'wilting',affectedArea:'patch',notes:'Dry patch'}]}],removedFarms:[]};
+ assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(payload))),payload);
+ assert.throws(()=>validateBackup({version:1,farms:[{...farm('a'),cropHealthChecks:[{...payload.farms[0].cropHealthChecks[0],symptom:'made-up'}]}],removedFarms:[]}),/crop-health/i);
+});
+test('satellite observations survive a backup round trip and invalid index values are rejected',()=>{
+ const payload={version:1,farms:[{...farm('a'),satelliteObservations:[{id:'00000000-0000-4000-8000-000000000001',date:'2026-06-10',ndvi:0.42,cloudCoverPct:12.5,sceneId:'S2A_SAMPLE',notes:'Source value'}]}],removedFarms:[]};
+ assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(payload))),payload);
+ assert.throws(()=>validateBackup({version:1,farms:[{...farm('a'),satelliteObservations:[{...payload.farms[0].satelliteObservations[0],ndvi:2}]}],removedFarms:[]}),/satellite observations/i);
+});

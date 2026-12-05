@@ -1,4 +1,5 @@
 import {boundaryError} from '../shared/farm-boundary.mjs';
+import {compareNewestFirst} from './record-order.mjs';
 
 export const reviewLabels = {pending:'Awaiting review',approved:'Approved',rejected:'Rejected',changes_requested:'Changes requested'};
 export function submissionSnapshot(farm, contact) {
@@ -16,9 +17,9 @@ export function latestSubmissions(rows) {
   const latest=new Map();
   for(const row of rows) {
     const key=row.owner_id+':'+row.local_farm_id;
-    if(!latest.has(key)||row.created_at>latest.get(key).created_at)latest.set(key,row);
+    if(!latest.has(key)||compareNewestFirst(row,latest.get(key))<0)latest.set(key,row);
   }
-  return [...latest.values()].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  return [...latest.values()].sort(compareNewestFirst);
 }
 export function decisionFor(row) {
   const reviews=row.farmshield_reviews;
@@ -27,7 +28,22 @@ export function decisionFor(row) {
   return [...reviews].sort((a,b)=>b.created_at.localeCompare(a.created_at))[0]||null;
 }
 export function snapshotMatches(farm,row) {
-  return farm.name.trim()===row.farm_name&&farm.crop.trim()===row.crop&&farm.location.trim()===row.location&&farm.size===Number(row.area_ha)&&farm.point?.lat===row.latitude&&farm.point?.lon===row.longitude&&JSON.stringify(farm.boundary||[])===JSON.stringify(row.boundary||[]);
+  const numberMatches=(a,b,allowAreaRounding=false)=>{
+    if(a==null||a===''||b==null||b==='')return false;
+    const x=Number(a),y=Number(b);
+    if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+    // JSON and database float serialization may differ by a few machine-precision units.
+    return x===y||(allowAreaRounding&&Math.abs(x-y)<=16*Number.EPSILON*Math.max(Math.abs(x),Math.abs(y)));
+  };
+  return farm.name.trim()===row.farm_name&&farm.crop.trim()===row.crop&&farm.location.trim()===row.location&&numberMatches(farm.size,row.area_ha,true)&&numberMatches(farm.point?.lat,row.latitude)&&numberMatches(farm.point?.lon,row.longitude)&&JSON.stringify(farm.boundary||[])===JSON.stringify(row.boundary||[]);
+}
+export function reviewActions({row,status,matches,needsImprovements,draftIntakeEnabled,draftIds}) {
+  const canResubmit=!row||!matches||status==='changes_requested'||status==='rejected'||needsImprovements;
+  const pendingEvidenceUpdate=draftIntakeEnabled&&Boolean(row)&&status==='pending';
+  return {
+    showDrafts:draftIntakeEnabled&&(canResubmit||pendingEvidenceUpdate),
+    showSubmit:canResubmit||(pendingEvidenceUpdate&&Array.isArray(draftIds)&&draftIds.length>0),
+  };
 }
 export function validateReview(status,notes,checks) {
   if(!['approved','rejected','changes_requested'].includes(status))throw new Error('Choose a review decision.');

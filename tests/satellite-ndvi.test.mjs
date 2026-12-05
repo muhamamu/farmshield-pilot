@@ -56,4 +56,3 @@ test('malformed or out-of-range Copernicus statistics fail closed',()=>{
  assert.throws(()=>normalizeCopernicusNdvi(response([['2026-06-01',stats(1.1)]])),/statistics/i);
  assert.throws(()=>normalizeCopernicusNdvi(response([['bad-date',stats(.4)]])),/statistics/i);
 });
-

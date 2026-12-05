@@ -1,5 +1,5 @@
 import {validateBackup} from './farm-backup.mjs';
-const fields=['id','name','crop','size','location','point','boundary','areaSource','enteredAreaHa','stage','status','day','temp','notes','soil','soilReading','soilEstimate','soilPreference','plantingPlan','plantingWeather','en','ha'];
+const fields=['id','name','crop','size','location','point','boundary','areaSource','enteredAreaHa','stage','status','day','temp','notes','soil','soilReading','soilEstimate','soilPreference','soilProfiles','plantingPlan','plantingWeather','seasonCalendar','plots','harvestRecords','irrigationEvents','cropHealthChecks','satelliteObservations','en','ha'];
 export function farmPayload(farm){
  const payload=Object.fromEntries(fields.filter(key=>farm[key]!==undefined).map(key=>[key,farm[key]]));
  validateBackup({version:1,farms:[payload],removedFarms:[]});

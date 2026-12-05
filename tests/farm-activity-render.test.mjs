@@ -13,7 +13,7 @@ test('Farm activity renders sign-in, no-farm and saved-farm screens',async()=>{
  try{const file=join(dir,'component.mjs');await writeFile(file,result.outputFiles[0].text);const {FarmActivity}=await import(pathToFileURL(file));const render=props=>renderToStaticMarkup(React.createElement(FarmActivity,props));
  assert.match(render({}),/Sign in/);assert.match(render({owner:'owner'}),/Go to My farms/);
  const html=render({owner:'11111111-1111-4111-8111-111111111111',farms:[{id:'22222222-2222-4222-8222-222222222222',name:'Real user farm'}]});
- for(const text of ['Real user farm','Journal','Tasks','Weather alerts','Field notes','Save journal entry','Photos','PRIVATE FARM RECORDS'])assert.ok(html.includes(text),text);
- assert.ok(!html.includes('sample farm'));
+ for(const text of ['Real user farm','Journal','Tasks','Field notes','Save journal entry','Photos','PRIVATE FARM RECORDS'])assert.ok(html.includes(text),text);
+ assert.ok(!html.includes('sample farm'));assert.doesNotMatch(html,/Weather alerts/);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
