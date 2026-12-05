@@ -12,7 +12,7 @@ export function farmTotals(rows){
 export async function loadFarmRegistrations(client,ownerId){
  const rows=[];
  for(let offset=0;;offset+=500){
-  let query=client.from('farmshield_registrations').select('*,farmshield_reviews(*),farmshield_farm_state(deleted_at,deleted_by)').order('created_at',{ascending:false}).order('id');
+  let query=client.from('farmshield_registrations').select('*,farmshield_reviews(*),farmshield_farm_state(deleted_at,deleted_by)').order('created_at',{ascending:false}).order('id',{ascending:false});
   if(ownerId)query=query.eq('owner_id',ownerId);
   const {data,error}=await query.range(offset,offset+499);
   if(error)throw error;
@@ -20,6 +20,19 @@ export async function loadFarmRegistrations(client,ownerId){
   if(data.length<500)return rows;
  }
 }
+export async function loadLandReportCounts(client){
+ const counts={};
+ for(const table of ['farmshield_land_integrity_cases','farmshield_land_issues']){
+  for(let offset=0;;offset+=500){
+   const {data,error}=await client.from(table).select('registration_id').order('id').range(offset,offset+499);
+   if(error)throw error;
+   for(const item of data)counts[item.registration_id]=(counts[item.registration_id]||0)+1;
+   if(data.length<500)break;
+  }
+ }
+ return counts;
+}
+export function registrationsWithReports(rows,counts){return rows.filter(row=>counts[row.id]>0);}
 export async function setFarmDeleted(client,ownerId,farmId,deleted){
  const {data,error}=await client.from('farmshield_farm_state').update({deleted_at:deleted?new Date().toISOString():null}).eq('owner_id',ownerId).eq('local_farm_id',farmId).select('owner_id,local_farm_id,deleted_at,deleted_by').maybeSingle();
  if(error)throw error;

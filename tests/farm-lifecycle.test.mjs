@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {farmTotals,loadFarmRegistrations,reconcileLocalFarms,persistFarmLists} from '../src/farm-lifecycle.mjs';
+import {farmTotals,loadFarmRegistrations,reconcileLocalFarms,persistFarmLists,loadLandReportCounts,registrationsWithReports} from '../src/farm-lifecycle.mjs';
 const row=(farm,status,deleted=false,extra={})=>({owner_id:'owner',local_farm_id:farm,created_at:'2026-11-14',farmshield_reviews:status?{status}:null,farmshield_farm_state:{deleted_at:deleted?'2026-11-14':null},...extra});
+test('land report queue includes approved and older submissions and combines both report types',async()=>{
+ const client={from:table=>({select:()=>({order:()=>({range:async()=>({data:table.endsWith('cases')?[{registration_id:'older'}]:[{registration_id:'older'},{registration_id:'approved'}]})})})})};
+ const counts=await loadLandReportCounts(client);
+ assert.deepEqual(counts,{older:2,approved:1});
+ const rows=[row('a','pending',false,{id:'newer'}),row('a','approved',false,{id:'older'}),row('b','approved',false,{id:'approved'})];
+ assert.deepEqual(registrationsWithReports(rows,counts).map(r=>r.id),['older','approved']);
+});
 test('deleting an approved farm reduces current totals but keeps lifetime approval',()=>{
  const rows=[row('a','approved'),row('b','approved',true),row('c','pending')];
  assert.deepEqual(farmTotals(rows),{currentApproved:1,totalApproved:2,deleted:1,deletedApproved:1});

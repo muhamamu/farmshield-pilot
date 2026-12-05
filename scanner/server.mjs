@@ -3,6 +3,8 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import net from 'node:net';
 
 const port = Number(process.env.PORT || 3000);
+const clamdHost = process.env.CLAMD_HOST || '127.0.0.1';
+const clamdPort = Number(process.env.CLAMD_PORT || 3310);
 const maxBytes = 10 * 1024 * 1024;
 const hmacSecret = process.env.LAND_SCAN_HMAC_SECRET || '';
 const supabaseUrl = process.env.SUPABASE_URL || '';
@@ -82,7 +84,7 @@ function checkFileSignature(path, bytes) {
 
 function clamdCommand(command, file) {
   return new Promise((resolve, reject) => {
-    const socket = net.createConnection({ host: '127.0.0.1', port: 3310 });
+    const socket = net.createConnection({ host: clamdHost, port: clamdPort });
     const parts = [];
     let done = false;
     const finish = (error, result) => {
@@ -189,4 +191,3 @@ waitForClamd().then(version => {
   console.error(error.message);
   process.exit(1);
 });
-

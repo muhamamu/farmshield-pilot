@@ -1,0 +1,10 @@
+.season-calendar{margin-top:14px;padding:14px;border:1px solid #dce5d8;border-radius:13px;background:#fbfcf8;color:#263b2a}
+.season-calendar>summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;list-style:none}
+.season-calendar>summary::-webkit-details-marker{display:none}.season-calendar>summary span{margin-left:auto;font-size:12px;color:#71806d;font-weight:500}
+.season-calendar>p{color:#657260;font-size:13px;line-height:1.55}
+.season-calendar ol{list-style:none;padding:0;margin:12px 0}.season-calendar li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #e8ede4}
+.season-calendar li div{display:grid;grid-template-columns:1fr auto;gap:3px 12px}.season-calendar li time,.season-calendar li small{font-size:12px;color:#697766}.season-calendar li small{grid-column:1/-1}
+.season-calendar li button{display:flex;align-items:center;gap:5px;border:1px solid #d7e1d3;border-radius:8px;background:white;padding:7px 9px;color:#36543a;font-size:12px}
+.season-calendar form{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:9px}.season-calendar form label{display:grid;gap:5px;font-size:12px;color:#61705e}.season-calendar form input,.season-calendar form select{min-width:0;border:1px solid #d5dfd1;border-radius:8px;padding:9px;background:white;color:#263b2a}
+.season-calendar-error{color:#9a3832!important}
+@media(max-width:560px){.season-calendar form{grid-template-columns:1fr}.season-calendar form button{width:100%}}

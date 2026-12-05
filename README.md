@@ -2,6 +2,12 @@
 
 Live app: https://farmshield-pilot.vercel.app
 
+**New to FarmShield?** Follow the [FarmShield walkthrough](docs/TUTORIAL.md) to register a farm, manage field records, check weather and understand land-review status.
+
+## Release status
+
+Phase 1 and Phase 2 features were deployed on 5 December 2026. End-to-end acceptance, independent appeal review, and formal privacy/legal review are still open. A Farm Passport is a summary of reviewed evidence, not a government-issued land title.
+
 FarmShield combines a real Nigeria satellite map with account-owned farm records,
 field observations, advisory drafts and admin verification. It contains no seeded
 farmers or fictional field alerts.
@@ -24,13 +30,11 @@ Currently approved totals exclude deleted farms; total ever approved counts each
 
 ## Map and weather
 
-Pan and zoom real satellite imagery in Kano, toggle place labels and draw farm outlines.
+Pan and zoom real satellite imagery across Nigeria, toggle place labels and draw farm outlines.
 The camera position is remembered on the device. Imagery dates and detail vary; a pin or
 outline is not proof of ownership. See MAP-INTEGRATION.md.
 
-Regional data connects to weather and Sentinel-2 catalogue services. Forecast failures
-show an unavailable state without inventing values. Production Open-Meteo access needs
-OPEN_METEO_API_KEY on the server. See DEPLOYMENT.md and .env.example.
+Regional data connects to MET Norway weather, Visual Crossing historical cloud data and Sentinel-2 catalogue services. Forecast failures show an unavailable state without inventing values. The optional field NDVI feature uses Copernicus Data Space. See [deployment configuration](DEPLOYMENT.md) and [.env.example](.env.example).
 Earlier NASA research endpoints remain available; see NASA-API.md.
 
 ## Development

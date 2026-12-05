@@ -15,4 +15,3 @@ export function boundaryError(points){
  let area=0;for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a[0]*b[1]-b[0]*a[1]}
  return Math.abs(area)<1e-10?'Spread the corners out to enclose a piece of land.':null;
 }
-

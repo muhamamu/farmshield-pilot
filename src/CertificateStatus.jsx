@@ -1,0 +1,11 @@
+import React,{useEffect,useState} from 'react';
+import {ShieldCheck,ArrowLeft} from '@phosphor-icons/react';
+import {checkCertificate} from './certificate-status.mjs';
+import {supabase} from './supabase.mjs';
+
+const date=value=>value?new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'}):'Not recorded';
+export function CertificateStatus({token,navigate}){
+ const [result,setResult]=useState(null),[loading,setLoading]=useState(true);
+ useEffect(()=>{let active=true;checkCertificate(supabase,token).then(value=>{if(active)setResult(value);}).catch(()=>{if(active)setResult({status:'unavailable'});}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[token]);
+ return <main className="access-page certificate-status"><a className="account-back" href="/" onClick={event=>{event.preventDefault();navigate('/');}}><ArrowLeft size={17}/>Back to FarmShield</a><div className="certificate-paper"><ShieldCheck size={32}/><p className="calm-eyebrow">FARMSHIELD VERIFICATION</p><h1>Certificate status</h1>{loading?<p role="status">Checking the latest record…</p>:result?.status==='current_record'?<><strong className="certificate-current">Current record</strong><p>This link confirms a FarmShield land evidence review. It is not a land title or government certificate.</p><dl><div><dt>Certificate</dt><dd>{result.certificate_number}</dd></div><div><dt>Evidence grade</dt><dd>{result.grade}</dd></div><div><dt>Rights basis</dt><dd>{result.rights_basis}</dd></div><div><dt>Registry checked</dt><dd>{date(result.assessment_date)}</dd></div><div><dt>Assessment expiry</dt><dd>{date(result.assessment_expiry)}</dd></div><div><dt>Share link expiry</dt><dd>{date(result.share_expiry)}</dd></div>{result.farm_name&&<div><dt>Farm</dt><dd>{result.farm_name}</dd></div>}</dl></>:result?.status==='recheck_required'?<><strong>Review needs a current check</strong><p>This certificate is no longer current. Contact the farmer for a new verification link.</p></>:<><strong>Certificate unavailable</strong><p>This link may have expired, been revoked or may not be valid.</p></>}<small>FarmShield records evidence reviewed at a point in time. A current status does not establish legal ownership or guarantee future land rights.</small></div></main>;
+}

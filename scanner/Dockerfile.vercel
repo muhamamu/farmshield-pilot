@@ -14,4 +14,3 @@ RUN chmod 755 /app/start.sh \
 
 ENV NODE_ENV=production
 CMD ["/app/start.sh"]
-

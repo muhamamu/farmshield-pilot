@@ -3,11 +3,11 @@ import {useFarmActivity} from './useFarmActivity.jsx';
 import {JOURNAL_KINDS,todayWAT,taskStatus,journalPhotoUrls} from './farm-activity.mjs';
 import {prepareJournalPhoto} from './journal-photo.mjs';
 import {supabase} from './supabase.mjs';
-import {FarmWeatherAlerts} from './FarmWeatherAlerts.jsx';
+
 export function FarmActivity({owner,farms=[],selectedFarmId,onSelect,navigate,onGoFarms}){
- if(!owner)return <div className="farm-empty"><h3>Your season, recorded.</h3><p>Sign in to keep a private journal, plan tasks and check weather alerts.</p><button className="primary" onClick={()=>navigate('/signin')}>Sign in</button></div>;
+ if(!owner)return <div className="farm-empty"><h3>Your season, recorded.</h3><p>Sign in to keep a private journal, plan tasks.</p><button className="primary" onClick={()=>navigate('/signin')}>Sign in</button></div>;
  const farm=farms.find(item=>item.id===selectedFarmId)||farms[0];
- if(!farm)return <div className="farm-empty"><h3>Start with your farm.</h3><p>Add a farm to keep its journal, tasks and weather signals together.</p><button className="primary" onClick={onGoFarms}>Go to My farms</button></div>;
+ if(!farm)return <div className="farm-empty"><h3>Start with your farm.</h3><p>Add a farm to keep its journal and tasks together.</p><button className="primary" onClick={onGoFarms}>Go to My farms</button></div>;
  return <section className="farm-activity"><label className="field-picker">Choose a farm<select value={farm.id} onChange={event=>onSelect(event.target.value)}>{farms.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label><ActivityFarm key={owner+':'+farm.id} owner={owner} farm={farm}/></section>;
 }
 function ActivityFarm({owner,farm}){
@@ -16,9 +16,9 @@ function ActivityFarm({owner,farm}){
  const open=data.tasks.filter(task=>!task.completed&&!task.archived),overdue=open.filter(task=>task.due_date<today),reminders=open.filter(task=>task.remind_on<=today&&task.due_date>=today);
  async function run(action,message){setError('');setNotice('');try{await action();if(data.guard())setNotice(message);return true;}catch(err){if(data.guard())setError(err.message||'Could not save. Your draft is kept.');return false;}}
  return <><header className="activity-heading"><p className="calm-eyebrow">PRIVATE FARM RECORDS</p><h3>A season to look back on.</h3><p>Small notes. Clear next steps.</p></header><button className="activity-reminders" onClick={()=>setTab('tasks')}><strong>{overdue.length?overdue.length+' overdue':open.length+' open tasks'}</strong><span>{reminders.length} reminders ready today · View tasks →</span></button>
- <div className="activity-tabs" role="tablist" aria-label="Farm activity sections">{[['journal','Journal'],['tasks','Tasks'],['weather','Weather alerts']].map(([value,label])=><button key={value} role="tab" aria-selected={tab===value} onClick={()=>setTab(value)}>{label}</button>)}</div>
+ <div className="activity-tabs" role="tablist" aria-label="Farm activity sections">{[['journal','Journal'],['tasks','Tasks']].map(([value,label])=><button key={value} role="tab" aria-selected={tab===value} onClick={()=>setTab(value)}>{label}</button>)}</div>
  <button className="account-text-button" disabled={data.busy||data.loading} onClick={data.refresh}>Refresh activity</button>{data.loading&&<p role="status">Loading your farm activity…</p>}{data.error&&<p className="account-error" role="alert">{data.error}</p>}{error&&<p className="account-error" role="alert">{error}</p>}{notice&&<p className="activity-notice" role="status">{notice}</p>}
- {tab==='journal'?<Journal owner={owner} farm={farm} data={data} today={today} run={run}/>:tab==='tasks'?<Tasks data={data} today={today} run={run}/>:<FarmWeatherAlerts farm={farm} busy={data.busy||data.loading} existingTasks={data.tasks} onTask={alert=>run(()=>data.addTask({title:alert.task,dueDate:alert.date,remindOn:today<=alert.date?today:alert.date,priority:'high'},alert.key),'Field-check task added. View it in Tasks.')}/>}
+ {tab==='journal'?<Journal owner={owner} farm={farm} data={data} today={today} run={run}/>:<Tasks data={data} today={today} run={run}/>}
  <p className="activity-privacy">Journal entries, photos and tasks are private to your account, including during admin farm verification. Archived records can be restored.</p></>;
 }
 function Journal({owner,farm,data,today,run}){

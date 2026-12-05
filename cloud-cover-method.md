@@ -1,9 +1,10 @@
 # Cloud-cover outlook
 
 The requested history-based estimate is a deliberately simple, unvalidated baseline.
-For the selected location, FarmShield asks NASA POWER for CLOUD_AMT daily percentages
-in the previous 21 complete UTC dates, using a rounded regional point and six-hour
-server caching. Invalid dates, future dates, fill values, strings and values outside
+For the selected location, FarmShield asks Visual Crossing Weather for daily cloudcover percentages
+in the previous 14 complete WAT dates, using a rounded regional point and six-hour
+server caching. Only historical observation-labelled records are eligible; duplicate dates,
+invalid dates, future dates, missing values, strings and values outside
 0–100 are excluded. At least five valid days within the latest seven-calendar-day
 window are required; the latest record must be no more than seven days old.
 
@@ -18,15 +19,16 @@ invented. MET Norway daily cloud cover may be displayed instead, explicitly labe
 Weather model. It uses duration-weighted cloud_area_fraction samples over complete
 UTC days (01:00–01:00 WAT); gaps or invalid units leave values unavailable.
 
-The NASA live check on 15 November 2026 returned fill values for the recent dates at
-the tested point. Consequently, the fallback is a material part of this feature.
-The public source is regional gridded data, not an observation over a specific farm.
+NASA POWER returned insufficient recent data at the tested point. Visual Crossing
+returned all seven recent dates for a rounded Kano regional point on 4 December 2026.
+Free access uses IP-based fair-use limits; attribution is displayed near the data.
+The source describes regional historical weather, not a measurement over a specific farm.
 The app sends regional coordinates through its backend and never uses whole-scene
 Sentinel cloud percentages as local weather history. Tests use isolated fixtures.
 
 Sources checked:
-- https://power.larc.nasa.gov/docs/services/api/temporal/daily/
-- https://power.larc.nasa.gov/docs/faqs/data/
+- https://www.visualcrossing.com/resources/documentation/weather-api/timeline-weather-api/
+- https://www.visualcrossing.com/resources/documentation/weather-api/free-weather-api-no-key/
 - https://docs.api.met.no/doc/locationforecast/datamodel.html
 
 Browser interaction verification is unavailable in this session. Build and regression

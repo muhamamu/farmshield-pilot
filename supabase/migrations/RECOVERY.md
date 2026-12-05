@@ -1,0 +1,11 @@
+# Migration source recovery
+
+On 26 November 2026, the connected FarmShield database had 21 migration records in `supabase_migrations.schema_migrations`. On 27 November, the approved farmer integrity report policy added a 22nd migration. Only one historical SQL file was present in the local repository, and the accessible GitHub branches also contained only that one source file.
+
+The missing SQL was recovered from each database record's `statements` array and written to a file named from the recorded `version` and `name`. The five previously available local SQL files (the backup schema and four approved November 26 migrations) were compared with their recorded database statements after removing comments and whitespace; all five matched. The other 16 SQL files have no second source copy available for a line-by-line comparison, so they should be treated as recovered applied statements rather than original authored migration files.
+
+The local migration directory now has all 23 applied migration versions, including `20261126174055_land_integrity_owner_reports.sql` and `20261201093551_land_document_rls_initplans.sql`, whose filenames match the versions assigned by the connected database. The owner-report policy was applied with user approval on 27 November 2026. The RLS initialization-plan migration was applied on 1 December after its owner, farm, clean-scan, object-existence, and document-binding conditions were checked against production and the rollback-only private-draft workflow passed. A fresh local rebuild has not been run: the current workspace has no Supabase CLI, Docker, or `psql` executable available.
+
+## Staging migration history
+
+The isolated staging project `ajjnuqmeyjzppwtkpdkl` has 24 migration entries: the same 23 application migrations plus `staging_rls_event_trigger_bootstrap`. That staging-only prerequisite recreates the restricted `public.rls_auto_enable()` function and `ensure_rls` event trigger found on production but absent from its recorded migration history. It is kept separately at `supabase/staging/rls-bootstrap.sql`; do not add it to the production migration sequence. All nine rollback-only access/workflow checks passed against staging after the migrations were applied.

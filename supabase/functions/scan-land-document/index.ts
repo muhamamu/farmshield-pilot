@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { LAND_DOCUMENT_SCANNER_URL } from "./scanner-endpoint.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,7 +8,6 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const bucket = "farmshield-land-documents";
-const scannerUrl = "https://farmshield-pilot-mamus-projects-2ecace9c.vercel.app/internal/malware-scan/scan";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
     const signedResult = await supabase.storage.from(bucket).createSignedUrl(record.object_path, 120);
     if (signedResult.error || !signedResult.data?.signedUrl) throw signedResult.error || new Error("Could not read the private file");
 
-    const scannerResponse = await fetch(scannerUrl, {
+    const scannerResponse = await fetch(LAND_DOCUMENT_SCANNER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ticket, download_url: signedResult.data.signedUrl }),
@@ -91,4 +91,3 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The file could not be scanned. It remains private and cannot be submitted or opened by reviewers." }, 503);
   }
 });
-

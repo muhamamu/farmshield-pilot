@@ -1,4 +1,6 @@
 import {boundaryError} from '../shared/farm-boundary.mjs';
+import {normalizeCropHealthCheck} from './farm-health.mjs';
+import {normalizeSatelliteObservation} from './satellite-monitor.mjs';
 export function validateBackup(payload) {
   if (payload?.version !== 1 || !Array.isArray(payload.farms) || !Array.isArray(payload.removedFarms)) throw new Error('This backup format is not supported.');
   const ids = new Set();
@@ -7,6 +9,8 @@ export function validateBackup(payload) {
     ids.add(farm.id);
     if (farm.point && (!Number.isFinite(farm.point.lat) || !Number.isFinite(farm.point.lon) || Math.abs(farm.point.lat) > 90 || Math.abs(farm.point.lon) > 180)) throw new Error('The backup contains an invalid map pin.');
     if (farm.boundary && (boundaryError(farm.boundary) || farm.boundary.some(p => Math.abs(p[0])>90 || Math.abs(p[1])>180))) throw new Error('The backup contains an invalid outline.');
+    if (farm.cropHealthChecks !== undefined && (!Array.isArray(farm.cropHealthChecks) || farm.cropHealthChecks.length > 250 || farm.cropHealthChecks.some(check => { try { normalizeCropHealthCheck(check); return false; } catch { return true; } }))) throw new Error('The backup contains invalid crop-health field checks.');
+    if (farm.satelliteObservations !== undefined && (!Array.isArray(farm.satelliteObservations) || farm.satelliteObservations.length > 250 || farm.satelliteObservations.some(observation => { try { normalizeSatelliteObservation(observation); return false; } catch { return true; } }))) throw new Error('The backup contains invalid satellite observations.');
   }
   return payload;
 }

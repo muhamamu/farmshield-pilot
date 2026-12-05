@@ -152,4 +152,3 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Satellite statistics could not be loaded. Try again later." }, 502);
   }
 });
-

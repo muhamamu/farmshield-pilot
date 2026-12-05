@@ -12,8 +12,9 @@
       ]
     },
     "data-api": {
-      "root": ".",
-      "entrypoint": "server.ts"
+      "root": "api",
+      "entrypoint": "index.js",
+      "functions": { "index.js": { "maxDuration": 30 } }
     },
     "malware-scanner": {
       "root": "scanner",
