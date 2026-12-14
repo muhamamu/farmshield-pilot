@@ -64,3 +64,15 @@ test('confirmed registry status requires an authority, reference and check date 
  assert.throws(()=>validateGradeCriteria({grade:'C',...missing,authority:'State registry',reference:'QA-1'}),/confirmed registry status requires a land authority, registry reference and check date/);
  assert.doesNotThrow(()=>validateGradeCriteria({grade:'D',...missing,registryStatus:'not_checked'}));
 });
+
+test('passport and verification use the same inclusive expiry day',async()=>{
+ const {isVerified}=await import('../src/land-assessment.mjs');
+ const today='2026-12-14';
+ for(const grade of ['A','B','C','D']){
+  assert.equal(isVerified({grade,expires_on:today},today),['A','B'].includes(grade));
+ }
+ for(const expires_on of ['2026-12-13',null,undefined,'']){
+  assert.equal(isVerified({grade:'A',expires_on},today),false);
+ }
+ assert.equal(isVerified(null,today),false);
+});

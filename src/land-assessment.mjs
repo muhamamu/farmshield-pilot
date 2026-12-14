@@ -2,7 +2,11 @@ import {compareNewestFirst} from './record-order.mjs';
 
 const one=value=>Array.isArray(value)?value[0]||null:value||null;
 
-function lagosToday(){
+export function isVerified(assessment,today=lagosToday()){
+ return Boolean(assessment&&['A','B'].includes(assessment.grade)&&assessment.expires_on>=today);
+}
+
+export function lagosToday(){
  return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
 

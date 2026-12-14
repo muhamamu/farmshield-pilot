@@ -4,9 +4,9 @@ import {supabase} from './supabase.mjs';
 import {optionalQrCodeSvg} from './qr-code.mjs';
 import {certificateIssueInput,activeCertificates} from './certificate-status.mjs';
 import {formatAreaHa} from '../shared/farm-boundary.mjs';
+import {isVerified} from './land-assessment.mjs';
 import './farm-passport.css';
 
-const watDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lagos',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const humanDate=value=>new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Lagos'});
 const rightsLabel={owner:'Owner',tenant:'Tenant or leaseholder',customary:'Customary land use',joint:'Joint rights',other:'Other land-use rights',unknown:'Not recorded'};
 export function FarmPassport({owner,farm,registrationId,assessment,navigate}){
@@ -35,7 +35,7 @@ export function FarmPassport({owner,farm,registrationId,assessment,navigate}){
  useEffect(()=>{refresh();return()=>{refreshVersion.current+=1;};},[refresh]);
  useEffect(()=>{const next=Math.min(...certificates.filter(row=>!revoked.has(row.id)&&Date.parse(row.expires_at)>now).map(row=>Date.parse(row.expires_at)));if(!Number.isFinite(next))return;const timer=setTimeout(()=>setNow(Date.now()),Math.min(2147483647,Math.max(0,next-Date.now())));return()=>clearTimeout(timer);},[certificates,revoked,now]);
  useEffect(()=>{setShareName(false);setMessage('');},[farm.id,owner,registrationId]);
- const today=watDate(),eligible=Boolean(registrationId&&assessment&&['A','B'].includes(assessment.grade)&&assessment.expires_on>=today);
+ const eligible=Boolean(registrationId)&&isVerified(assessment);
  const active=activeCertificates(certificates.filter(row=>row.assessment_id===assessment?.id),revoked,now),ready=Boolean(assessment?.id&&loadedAssessment===assessment.id);
  async function createLink(){
   if(!eligible||!ready||active.length||issuing.current)return;issuing.current=true;setBusy(true);setError('');setMessage('');

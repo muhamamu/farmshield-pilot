@@ -76,20 +76,33 @@ test('edited farm details cannot inherit a prior assessment',async()=>{
  assert.equal(currentAssessment(farm,{...row,id:'second'},assessments),null);
  assert.equal(currentAssessment(farm,null,assessments),null);
 });
-test('both submission paths notify the workspace once on commit, even if document readback fails',async()=>{
+test('both submission paths refresh once after commit without a second read',async()=>{
  const {submitRegistration}=await import('../src/registration-review.mjs');
- for(const drafts of [null,['document']]){
-  const events=[];
-  const client={from(){return this},insert(){return this},select(){return this},eq(){return this},
-   async rpc(){events.push('rpc');return {data:'new'}},
-   async single(){events.push('read');return drafts?{error:new Error('read failed')}:{data:{id:'new'}}}};
-  const submit=()=>submitRegistration(client,'owner',submissionSnapshot(farm,contact),drafts,()=>events.push('refresh'));
-  const result=await submit();
-  assert.deepEqual(events,drafts?['rpc','refresh','read']:['read','refresh']);
-  assert.equal(result?.id,drafts?undefined:'new');
+ for(const drafts of [null,[],['document']]){
+  const payload=submissionSnapshot(farm,contact),events=[];
+  let error=null;
+  const client={
+   from(table){assert.equal(table,'farmshield_registrations');return this},
+   insert(data){assert.deepEqual(data,{...payload,owner_id:'owner'});events.push('insert');return {error}},
+   rpc(name,data){assert.equal(name,'farmshield_submit_with_documents');assert.deepEqual(data,{farm_data:payload,draft_ids:drafts});events.push('rpc');return {error}}
+  };
+  const submit=()=>submitRegistration(client,'owner',payload,drafts,()=>events.push('refresh'));
+  const write=drafts?'rpc':'insert';
+  await submit();
+  assert.deepEqual(events,[write,'refresh']);
   events.length=0;
-  client.rpc=client.single=async()=>({error:new Error('write failed')});
+  error=new Error('write failed');
   await assert.rejects(submit,/write failed/);
-  assert.deepEqual(events,[]);
+  assert.deepEqual(events,[write]);
  }
+});
+
+test('signed-out startup and account switches never expose missing or previous review state',async()=>{
+ const {reviewsForOwner}=await import('../src/registration-review.mjs');
+ const reviews={owner:'A',registrations:new Map()};
+ assert.deepEqual(reviewsForOwner(null,undefined),{});
+ assert.deepEqual(reviewsForOwner(null,'A'),{});
+ assert.deepEqual(reviewsForOwner(reviews,'B'),{});
+ assert.deepEqual(reviewsForOwner(reviews,undefined),{});
+ assert.equal(reviewsForOwner(reviews,'A'),reviews);
 });
