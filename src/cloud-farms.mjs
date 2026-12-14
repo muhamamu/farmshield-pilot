@@ -1,3 +1,4 @@
+import {validateFarmPlots} from './farm-plots.mjs';
 import {validateBackup} from './farm-backup.mjs';
 const fields=['id','name','crop','size','location','point','boundary','areaSource','enteredAreaHa','stage','status','day','temp','notes','soil','soilReading','soilEstimate','soilPreference','soilProfiles','plantingPlan','plantingWeather','seasonCalendar','plots','harvestRecords','irrigationEvents','cropHealthChecks','satelliteObservations','en','ha'];
 export function farmPayload(farm){
@@ -26,4 +27,13 @@ export function eligibleDeviceFarms(storage,owner){
  const read=key=>{const value=JSON.parse(storage.getItem(key)||'[]');if(!Array.isArray(value))throw new Error('Device farm data is invalid.');return value;};
  const farms=read('farmshield-farms-v1').filter(farm=>!farm.cloudOwnerId||farm.cloudOwnerId===owner),removedFarms=read('farmshield-removed-farms-v1').filter(farm=>!farm.cloudOwnerId||farm.cloudOwnerId===owner);
  return validateBackup({version:1,farms,removedFarms});
+}
+
+export function farmsWithValidPlots(farms){
+ const invalid=[];
+ const valid=farms.filter(farm=>{
+  try{validateFarmPlots(farm.plots);return true;}
+  catch{invalid.push(farm.name);return false;}
+ });
+ return {farms:valid,error:invalid.length?'Invalid plot data. These farms could not be displayed: '+invalid.join(', '):''};
 }

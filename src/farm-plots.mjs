@@ -51,3 +51,15 @@ export function summarizeFarmPlots(plots,farmArea){
  const parentArea=Number(farmArea)||0;
  return {totalArea,remainingArea:Math.max(0,parentArea-totalArea),count:Array.isArray(plots)?plots.length:0};
 }
+
+export function validateFarmPlots(plots){
+ if(plots===undefined)return;
+ if(!Array.isArray(plots))throw new Error('Farm plots must be a list.');
+ const ids=new Set();
+ for(const plot of plots){
+  if(typeof plot?.name!=='string'||typeof plot.crop!=='string'||!Number.isFinite(plot.areaHa))throw new Error('Invalid farm plot details.');
+  normalizedPlot(plot);
+  if(ids.has(plot.id))throw new Error('Duplicate farm plot identifier.');
+  ids.add(plot.id);
+ }
+}

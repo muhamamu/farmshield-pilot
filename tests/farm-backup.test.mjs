@@ -26,3 +26,24 @@ test('satellite observations survive a backup round trip and invalid index value
  assert.deepEqual(validateBackup(JSON.parse(JSON.stringify(payload))),payload);
  assert.throws(()=>validateBackup({version:1,farms:[{...farm('a'),satelliteObservations:[{...payload.farms[0].satelliteObservations[0],ndvi:2}]}],removedFarms:[]}),/satellite observations/i);
 });
+
+test('plot records are checked before restore and cloud save',async()=>{
+ const {farmPayload}=await import('../src/cloud-farms.mjs');
+ const plot={id:'p',name:'North',crop:'Yam',areaHa:1};
+ const record={...farm(crypto.randomUUID()),plots:[plot]};
+ assert.deepEqual(farmPayload(record).plots,[plot]);
+ for(const plots of [null,{},[null],[plot,plot],[{...plot,name:{}}],[{...plot,areaHa:-1}],[{...plot,boundary:[[1,1]]}]]){
+  const bad={...record,plots};
+  assert.throws(()=>validateBackup({version:1,farms:[],removedFarms:[bad]}),/plot/i);
+  assert.throws(()=>farmPayload(bad),/plot/i);
+ }
+});
+
+test('a malformed stored plot leaves other cloud farms available without discarding source data',async()=>{
+ const {farmsWithValidPlots}=await import('../src/cloud-farms.mjs');
+ const good=farm('A'),bad={...farm('B'),plots:[null]};
+ const result=farmsWithValidPlots([bad,good]);
+ assert.deepEqual(result.farms,[good]);
+ assert.match(result.error,/Invalid plot data.*B/);
+ assert.deepEqual(bad.plots,[null]);
+});

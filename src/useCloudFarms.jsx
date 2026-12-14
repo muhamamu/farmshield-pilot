@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {supabase} from './supabase.mjs';
-import {loadCloudFarms,saveCloudFarm} from './cloud-farms.mjs';
+import {farmsWithValidPlots,loadCloudFarms,saveCloudFarm} from './cloud-farms.mjs';
 import {setFarmDeleted} from './farm-lifecycle.mjs';
 export function useCloudFarms(owner){
  const [state,setState]=useState({owner:null,farms:[],loading:false,error:''}),[busy,setBusy]=useState(false);
@@ -8,7 +8,7 @@ export function useCloudFarms(owner){
  async function refresh(){
   if(!owner||!supabase||currentOwner.current!==owner)return;const ticket=++generation.current;
   setState(previous=>({owner,farms:previous.owner===owner?previous.farms:[],loading:true,error:''}));
-  try{const farms=await loadCloudFarms(supabase,owner);if(currentOwner.current===owner&&generation.current===ticket)setState({owner,farms,loading:false,error:''});}
+  try{const farms=await loadCloudFarms(supabase,owner);if(currentOwner.current===owner&&generation.current===ticket)setState({owner,...farmsWithValidPlots(farms),loading:false});}
   catch(error){if(currentOwner.current===owner&&generation.current===ticket)setState(previous=>({...previous,owner,loading:false,error:error.message||'Unable to load your farms.'}));}
  }
  useEffect(()=>{

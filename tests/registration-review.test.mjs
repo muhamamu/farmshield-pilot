@@ -65,3 +65,31 @@ test('non-pending rows retain the existing evidence update rules',()=>{
   assert.deepEqual(reviewActions({row:{id:'approved'},status:'approved',matches:true,needsImprovements:false,draftIntakeEnabled:true,draftIds:[]}),{showDrafts:false,showSubmit:false});
   assert.deepEqual(reviewActions({row:{id:'changes'},status:'changes_requested',matches:true,needsImprovements:true,draftIntakeEnabled:true,draftIds:[]}),{showDrafts:true,showSubmit:true});
 });
+
+test('edited farm details cannot inherit a prior assessment',async()=>{
+ const {currentAssessment}=await import('../src/registration-review.mjs');
+ const row={...submissionSnapshot(farm,contact),id:'first'};
+ const assessments={first:{id:'grade',grade:'A',boundary_checked:true}};
+ assert.equal(currentAssessment(farm,row,assessments),assessments.first);
+ assert.equal(currentAssessment({...farm,name:'Different'},row,assessments),null);
+ assert.equal(currentAssessment({...farm,boundary:[[1,1],[2,2],[1,2]]},row,assessments),null);
+ assert.equal(currentAssessment(farm,{...row,id:'second'},assessments),null);
+ assert.equal(currentAssessment(farm,null,assessments),null);
+});
+test('both submission paths notify the workspace once on commit, even if document readback fails',async()=>{
+ const {submitRegistration}=await import('../src/registration-review.mjs');
+ for(const drafts of [null,['document']]){
+  const events=[];
+  const client={from(){return this},insert(){return this},select(){return this},eq(){return this},
+   async rpc(){events.push('rpc');return {data:'new'}},
+   async single(){events.push('read');return drafts?{error:new Error('read failed')}:{data:{id:'new'}}}};
+  const submit=()=>submitRegistration(client,'owner',submissionSnapshot(farm,contact),drafts,()=>events.push('refresh'));
+  const result=await submit();
+  assert.deepEqual(events,drafts?['rpc','refresh','read']:['read','refresh']);
+  assert.equal(result?.id,drafts?undefined:'new');
+  events.length=0;
+  client.rpc=client.single=async()=>({error:new Error('write failed')});
+  await assert.rejects(submit,/write failed/);
+  assert.deepEqual(events,[]);
+ }
+});

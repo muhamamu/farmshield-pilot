@@ -50,3 +50,25 @@ export function validateReview(status,notes,checks) {
   if(!notes.trim()||notes.trim().length>2000)throw new Error('Add review notes (up to 2,000 characters).');
   if(status==='approved'&&!(checks.location&&checks.details&&checks.contact))throw new Error('Check the location, farm details and farmer contact before approval.');
 }
+
+export function currentAssessment(farm,row,assessments){
+ return row&&snapshotMatches(farm,row)?assessments[row.id]??null:null;
+}
+
+export async function submitRegistration(client,owner,payload,draftIds,onSubmitted){
+ const fields='*,farmshield_reviews(*),farmshield_farm_state(deleted_at,deleted_by)';
+ if(draftIds!==null){
+  const submitted=await client.rpc('farmshield_submit_with_documents',{farm_data:payload,draft_ids:draftIds});
+  if(submitted.error)throw submitted.error;
+  onSubmitted();
+  // The write is committed. A failed read must not invite another submission.
+  try{
+   const result=await client.from('farmshield_registrations').select(fields).eq('id',submitted.data).single();
+   return result.error?null:result.data;
+  }catch{return null;}
+ }
+ const result=await client.from('farmshield_registrations').insert({...payload,owner_id:owner}).select(fields).single();
+ if(result.error)throw result.error;
+ onSubmitted();
+ return result.data;
+}
